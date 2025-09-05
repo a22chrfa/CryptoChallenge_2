@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html>
+<style>
+  body {
+    font-family: monospace;
+    letter-spacing: 3px;
+  }
+
+  div {
+    width: fit-content;
+    padding: 10px;
+  }
+
+  span {
+    display: inline;
+  }
+
+  .controls {
+    display: inline-block;
+  }
+</style>
+
+<body>
+
+  <h3>Original cipher text</h3>
+  <p id='originalCipherText'></p>
+  <div style="border:1px solid black">
+    <h3>Interactive text</h3>
+    <p id='interactiveText'></p>
+    <div id="controls"></div>
+    <p><b>Find keylength (console)</b><button onclick="findKeylength();">Run</button></p>
+    <p><b>Set keylength and find rotations</b><input type='text' id='keyLengthInput'><button
+        onclick="findRotations();">Run</button></p>
+  </div>
+
+  <script>
+    const realLetterDist = {
+      A: 8.2,
+      B: 1.5,
+      C: 2.8,
+      D: 4.3,
+      E: 12.7,
+      F: 2.2,
+      G: 2.0,
+      H: 6.1,
+      I: 7.0,
+      J: 0.15,
+      K: 0.77,
+      L: 4.0,
+      M: 2.4,
+      N: 6.7,
+      O: 7.5,
+      P: 1.9,
+      Q: 0.095,
+      R: 6.0,
+      S: 6.3,
+      T: 9.1,
+      U: 2.8,
+      V: 0.98,
+      W: 2.4,
+      X: 0.15,
+      Y: 2.0,
+      Z: 0.074
+    };
+
+    const englishLetterFreq = [
+      0.082,
+      0.015,
+      0.028,
+      0.043,
+      0.127,
+      0.022,
+      0.020,
+      0.061,
+      0.070,
+      0.0015,
+      0.0077,
+      0.040,
+      0.024,
+      0.067,
+      0.075,
+      0.019,
+      0.0095,
+      0.06,
+      0.063,
+      0.091,
+      0.028,
+      0.0098,
+      0.024,
+      0.0015,
+      0.020,
+      0.00074
+    ];
+
+    const cipherText = 'IFSPKSWXKCGBBYDYCKBQAXZRNHTSXRPTTOVTRATGHLYRJDVOLSFLSHHLRVIXGRGPGJPVSORVPTMVWBVKXZVLLVYBHBKDVPRHAEKFPHHAWUZLSHTOOZPSFWJBFPSHHLRVQTTFWTLQIXLSWGJTLQGVFLXMQGECBPEGGLVQDFSLRZLVFIURSCIMSJNFREKSHKICIHSFDVPIASKMRPNWCGBUMIWOKRROJHHWPIMBYILEIYBTWFKYCPWWFDYCEHZDCVVRXZDOERLHFCNFRXMGWODQIASNSXCCXFWYIYRESESXFIGCLZIMKBRWQFMSLSUEIGIROXDVPPEZVYKRDJIGDVAWTFDOJZPUPSQVADFASDYCUBFKDBLDPBLYVTTKPJORIIASNSXCCXFWMZNWXFUYCMCHBWYWRWXAGCKQXGUMVRPRAOJKTRTKWKDZAHHTLRVYGMCXNVAXIVWBZLVBGLRVQIKCFQTMCOWUDZMCICKCVQHXRTIVTTKMHOIQDGQGWDYTOSFWFBTKOLOCWPVEMKZLIXROSKFXMQGWDYIAOLRVGHTPDOKMRHBKDISRMOUSGFTKKZSTFCHPGNPCALSUKEBTVWHRVPSHHQYLFPOSHBFTTGHGLVYUHFESUYQESSXUQWKSONTMSXPJORITKWFNVCSWCLDYCCXLLMYYAESFQVGHTYFYNLSTGZZCYXGHWHKYIMOUUUMIRCMPZLSTZDDYCREIWCPMJGSWNWMGLCDFZLVVFQZKMRAODVVLVXHZBVCDGHZOWMAECOSEEPWRJOJQRHZGXYRIIGUYCMCLZSCYQATGZVLLSZFWXUMIIVVCCYHAWLOZEWMCFOKUDTGDKJFIPCROIMIPCXSMCHEOKRTCATRGXJJPLVUDYPTXRGDQGE';
+    let fluidText = cipherText;
+
+    //Count ciphertext letters and write out the ciphertext with breaks
+    let originalCipherTextBreaks = '';
+    for (let i = 0; i < cipherText.length; i++) {
+      originalCipherTextBreaks = originalCipherTextBreaks + cipherText[i];
+      if ((i + 1) % 58 == 0) {
+        originalCipherTextBreaks = originalCipherTextBreaks + '<br>';
+      }
+    }
+    let originalCipherTextElement = document.getElementById('originalCipherText');
+    originalCipherTextElement.innerHTML = originalCipherTextBreaks;
+    document.getElementById('interactiveText').innerHTML = originalCipherTextBreaks;
+
+    function findKeylength() {
+      const countTrigrams = new Map();
+
+      //find trigrams
+      for (let i = 0; i <= cipherText.length - 3; i++) {
+        const trigram = cipherText.slice(i, i + 3);
+        countTrigrams.set(trigram, (countTrigrams.get(trigram) || 0) + 1);
+      }
+
+      //only list top 10
+      const trigramArr = [];
+      [...countTrigrams.entries()]
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 10)
+        .forEach(([tri, count]) => {
+          console.log('TRIGRAMS:\n', tri, '->', count);
+        });
+    }
+
+    function findRotations() {
+      const columnsArray = [];
+      let keyLengthInput = parseInt(document.getElementById('keyLengthInput').value);
+      const rankedArrays = Array(keyLengthInput);
+
+      //Store letters from each column
+      for (let i = 0; i < keyLengthInput; i++) {
+        columnsArray[i] = [];
+        for (let j = 0; j < cipherText.length; j++) {
+          if (j % keyLengthInput === i) {
+            columnsArray[i].push(cipherText[j]);
+          }
+        }
+        console.log(`Column: ${i}\n`, chiSquare(columnsArray[i]));
+      }
+
+      //set up controls based on key length
+      let controlElement = document.getElementById('controls');
+      controlElement.innerHTML = '';
+      for (let i = 0; i < keyLengthInput; i++) {
+        controlElement.insertAdjacentHTML('beforeend', `<div style="display:inline-block; margin-right:10px;"><div><span>Shift index ${i}: </span><span id="shiftForIndex${i}">0
+          </span></div><div><button id="shiftUp${i}" onclick="shiftLetters('up', ${i}, 'shiftForIndex${i}', ${keyLengthInput})">up</button><button id="shiftDown${i}" onclick="shiftLetters('down', ${i}, 'shiftForIndex${i}', ${keyLengthInput})">down</button></div></div>`);
+      }
+    }
+
+    function chiSquare(inputArr) {
+      let columnChiResult = [];
+      let totalLetters = inputArr.length;
+
+      for (let shift = 0; shift < 26; shift++) {
+        let chiSquareResultTotal = 0;
+        let observedLetterCounts = Array(26).fill(0);
+        for (const character of inputArr) {
+          const code = character.charCodeAt(0) - 65;
+          const shiftedCode = (code - shift + 26) % 26;
+          observedLetterCounts[shiftedCode]++;
+        }
+
+        let chiSquarePartial = 0;
+        for (let i = 0; i < 26; i++) {
+          let realDistCount = englishLetterFreq[i] * totalLetters;
+          let delta = observedLetterCounts[i] - realDistCount;
+          chiSquarePartial += (delta * delta) / realDistCount;
+        }
+        chiSquareResultTotal = chiSquarePartial;
+
+        columnChiResult.push({ shift: -shift, chi: chiSquareResultTotal });
+      }
+      columnChiResult.sort((a, b) => a.chi - b.chi);
+      return columnChiResult;
+    }
+
+    function shiftLetters(direction, index, textElement, lengthKey) {
+      tempStr = '';
+      for (let i = 0; i < fluidText.length; i++) {
+
+        if (i % lengthKey === index) {
+          let code = fluidText[i].charCodeAt(0);
+
+          if (direction == 'up') {
+            code = ((code - 65 + 1 + 26) % 26) + 65;
+          } else {
+            code = ((code - 65 - 1 + 26) % 26) + 65;
+          }
+          tempStr += String.fromCharCode(code);
+        } else {
+          tempStr += fluidText[i];
+        }
+      }
+      fluidText = tempStr;
+      const indexElement = document.getElementById(textElement);
+      const current = parseInt(indexElement.textContent);
+
+      let delta = 0;
+      if (direction == 'up') {
+        delta = 1;
+      } else {
+        delta = -1;
+      }
+
+      indexElement.textContent = current + delta;
+
+      let outputText = '';
+      for (let i = 0; i < fluidText.length; i++) {
+
+        outputText += fluidText[i];
+        if ((i + 1) % 58 == 0) {
+          outputText += '<br>';
+        }
+      }
+      document.getElementById('interactiveText').innerHTML = '';
+      document.getElementById('interactiveText').innerHTML = outputText;
+    }
+  </script>
+</body>
+
+</html>
